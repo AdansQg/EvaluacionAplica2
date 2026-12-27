@@ -12,23 +12,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Pruebas unitarias
-        shell: pwsh
+        shell: powershell
         run: python -m unittest discover -s tests -v
       - name: Empaquetar Lambda
-        shell: pwsh
+        shell: powershell
         run: ./scripts/package_lambda.ps1
       - name: Validar Terraform
-        shell: pwsh
+        shell: powershell
         run: |
           terraform -chdir=terraform init -input=false
           terraform -chdir=terraform fmt -check -recursive
           terraform -chdir=terraform validate
           terraform -chdir=terraform plan -out=ea2.tfplan -input=false
       - name: Construir frontend
-        shell: pwsh
+        shell: powershell
         run: docker build -t sise-equipos-frontend:${{ github.sha }} frontend
       - name: Desplegar y smoke local
-        shell: pwsh
+        shell: powershell
         run: |
           docker compose up -d floci
           terraform -chdir=terraform apply -auto-approve ea2.tfplan
