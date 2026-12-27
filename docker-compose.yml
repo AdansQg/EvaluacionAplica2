@@ -1,0 +1,42 @@
+services:
+  floci:
+    image: localstack/localstack:3.8
+    container_name: ea2-floci
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: dynamodb,lambda,apigateway,iam,sts
+      DEFAULT_REGION: us-east-1
+      AWS_DEFAULT_REGION: us-east-1
+      DEBUG: "0"
+      LAMBDA_EXECUTOR: docker-reuse
+    volumes:
+      - floci-data:/var/lib/localstack
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - ea2-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: sise-equipos-frontend:local
+    ports:
+      - "8090:8080"
+    environment:
+      PORT: "8080"
+      # Se obtiene con: terraform -chdir=terraform output -raw api_base_url_compose
+      API_BASE_URL: ${API_BASE_URL:-http://floci:4566/restapis/REEMPLAZAR_API_ID/dev/_user_request_}
+    depends_on:
+      floci:
+        condition: service_started
+    networks:
+      - ea2-network
+
+networks:
+  ea2-network:
+    name: ea2-network
+
+volumes:
+  floci-data:
+    name: ea2-floci-data

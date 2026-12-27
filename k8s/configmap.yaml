@@ -1,0 +1,11 @@
+﻿apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  namespace: sise-equipos
+data:
+  PORT: "8080"
+  # Sustituir REEMPLAZAR_API_ID por terraform output -raw api_id antes de aplicar.
+  API_BASE_URL: "http://host.docker.internal:4566/restapis/g9da7f95sg/dev/_user_request_"
+
+

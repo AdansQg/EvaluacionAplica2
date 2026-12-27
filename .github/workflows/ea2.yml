@@ -1,0 +1,43 @@
+name: EA2 SISE Equipos
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  validate-build-deploy:
+    # Runner propio: debe tener Docker Desktop, Terraform >= 1.6, Python 3.12 y PowerShell.
+    runs-on: [self-hosted, windows, ea2-lab]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pruebas unitarias
+        shell: pwsh
+        run: python -m unittest discover -s tests -v
+      - name: Empaquetar Lambda
+        shell: pwsh
+        run: ./scripts/package_lambda.ps1
+      - name: Validar Terraform
+        shell: pwsh
+        run: |
+          terraform -chdir=terraform init -input=false
+          terraform -chdir=terraform fmt -check -recursive
+          terraform -chdir=terraform validate
+          terraform -chdir=terraform plan -out=ea2.tfplan -input=false
+      - name: Construir frontend
+        shell: pwsh
+        run: docker build -t sise-equipos-frontend:${{ github.sha }} frontend
+      - name: Desplegar y smoke local
+        shell: pwsh
+        run: |
+          docker compose up -d floci
+          terraform -chdir=terraform apply -auto-approve ea2.tfplan
+          $env:API_BASE_URL = terraform -chdir=terraform output -raw api_base_url_compose
+          docker compose up -d frontend
+          ./scripts/smoke.ps1 -ApiBaseUrl (terraform -chdir=terraform output -raw api_base_url_host)
+      - name: Archivar ZIP Lambda
+        uses: actions/upload-artifact@v4
+        with:
+          name: lambda-${{ github.sha }}
+          path: lambda/lambda.zip
+          if-no-files-found: error

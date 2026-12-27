@@ -1,0 +1,14 @@
+.git
+.github
+.terraform
+*.tfstate
+*.tfstate.*
+*.tfplan
+.env
+__pycache__
+*.py[cod]
+.pytest_cache
+evidencias
+docs
+lambda/*.zip
+README.md
